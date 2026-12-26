@@ -96,6 +96,27 @@ index 878eb37a..0ec1e78e 100644
 @@ -287 +287 @@ do_orig_execve:
 -    return ksu_syscall_table[orig_nr](regs);
 +    return ksu_call_syscall(orig_nr, regs);
+diff --git a/kernel/infra/su_mount_ns.c b/kernel/infra/su_mount_ns.c
+index 5f6551bc..a5817863 100644
+--- a/kernel/infra/su_mount_ns.c
++++ b/kernel/infra/su_mount_ns.c
+@@ -16 +15,0 @@
+-#include <uapi/linux/mount.h>
+@@ -23,0 +23 @@
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 2, 0)
+@@ -25,0 +26 @@ extern int path_mount(const char *dev_name, struct path *path, const char *type_
++#endif
+@@ -125,0 +127 @@ static void ksu_mnt_ns_individual(void)
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 2, 0)
+@@ -129,0 +132,8 @@ static void ksu_mnt_ns_individual(void)
++#else
++    char __user *root_path_user = userspace_stack_buffer("/", sizeof("/"));
++    if (!root_path_user) {
++        pr_err("failed to copy root path for mount namespace\n");
++        return;
++    }
++    int pm_ret = do_mount(NULL, root_path_user, NULL, MS_PRIVATE | MS_REC, NULL);
++#endif
 diff --git a/kernel/infra/seccomp_cache.c b/kernel/infra/seccomp_cache.c
 index a9d2b634..aa68132e 100644
 --- a/kernel/infra/seccomp_cache.c
