@@ -96,6 +96,38 @@ index 878eb37a..0ec1e78e 100644
 @@ -287 +287 @@ do_orig_execve:
 -    return ksu_syscall_table[orig_nr](regs);
 +    return ksu_call_syscall(orig_nr, regs);
+diff --git a/kernel/manager/dynamic_manager.c b/kernel/manager/dynamic_manager.c
+index 64688573..88fe92ee 100644
+--- a/kernel/manager/dynamic_manager.c
++++ b/kernel/manager/dynamic_manager.c
+@@ -14,0 +15 @@
++#include <linux/version.h>
+@@ -737,0 +739,3 @@ void ksu_dynamic_manager_persist(void)
++#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 15, 0)
++    if (task_work_add(tsk, cb, true)) {
++#else
+@@ -738,0 +743 @@ void ksu_dynamic_manager_persist(void)
++#endif
+diff --git a/kernel/policy/allowlist.c b/kernel/policy/allowlist.c
+index 0aa3c5f6..216dddeb 100644
+--- a/kernel/policy/allowlist.c
++++ b/kernel/policy/allowlist.c
+@@ -542,0 +543,3 @@ void ksu_persistent_allow_list()
++#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 15, 0)
++    if (task_work_add(tsk, cb, true)) {
++#else
+@@ -543,0 +547 @@ void ksu_persistent_allow_list()
++#endif
+diff --git a/kernel/supercall/supercall.c b/kernel/supercall/supercall.c
+index 8624a8ee..674f64c0 100644
+--- a/kernel/supercall/supercall.c
++++ b/kernel/supercall/supercall.c
+@@ -133,0 +134,3 @@ static int reboot_handler_pre(struct kprobe *p, struct pt_regs *regs)
++#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 15, 0)
++        if (task_work_add(current, &tw->cb, true)) {
++#else
+@@ -134,0 +138 @@ static int reboot_handler_pre(struct kprobe *p, struct pt_regs *regs)
++#endif
 diff --git a/kernel/manager/pkg_observer.c b/kernel/manager/pkg_observer.c
 index e3f3a022..9c2f2385 100644
 --- a/kernel/manager/pkg_observer.c
