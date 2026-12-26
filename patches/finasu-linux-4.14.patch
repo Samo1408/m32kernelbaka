@@ -96,6 +96,32 @@ index 878eb37a..0ec1e78e 100644
 @@ -287 +287 @@ do_orig_execve:
 -    return ksu_syscall_table[orig_nr](regs);
 +    return ksu_call_syscall(orig_nr, regs);
+diff --git a/kernel/infra/file_wrapper.c b/kernel/infra/file_wrapper.c
+index d23a4653..c002dd86 100644
+--- a/kernel/infra/file_wrapper.c
++++ b/kernel/infra/file_wrapper.c
+@@ -88,0 +89 @@ static ssize_t ksu_wrapper_write_iter(struct kiocb *iocb, struct iov_iter *iovi)
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 1, 0)
+@@ -105,0 +107 @@ static int ksu_wrapper_iopoll(struct kiocb *kiocb, bool spin)
++#endif
+@@ -123 +125 @@ static int ksu_wrapper_iterate_shared(struct file *fp, struct dir_context *dc)
+-static __poll_t ksu_wrapper_poll(struct file *fp, struct poll_table_struct *pts)
++static unsigned int ksu_wrapper_poll(struct file *fp, struct poll_table_struct *pts)
+@@ -306,0 +309 @@ static ssize_t ksu_wrapper_copy_file_range(struct file *file_in, loff_t pos_in,
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 20, 0)
+@@ -334,0 +338 @@ static int ksu_wrapper_fadvise(struct file *fp, loff_t off1, loff_t off2, int fl
++#endif
+@@ -364,0 +369 @@ static struct ksu_file_wrapper *ksu_create_file_wrapper(struct file *fp)
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 1, 0)
+@@ -365,0 +371 @@ static struct ksu_file_wrapper *ksu_create_file_wrapper(struct file *fp)
++#endif
+@@ -376 +382 @@ static struct ksu_file_wrapper *ksu_create_file_wrapper(struct file *fp)
+-#else
++#elif LINUX_VERSION_CODE >= KERNEL_VERSION(4, 18, 0)
+@@ -395,0 +402 @@ static struct ksu_file_wrapper *ksu_create_file_wrapper(struct file *fp)
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 20, 0)
+@@ -397,0 +405 @@ static struct ksu_file_wrapper *ksu_create_file_wrapper(struct file *fp)
++#endif
 diff --git a/kernel/hook/lsm_hook.c b/kernel/hook/lsm_hook.c
 index ed6e168b..716a76f4 100644
 --- a/kernel/hook/lsm_hook.c
