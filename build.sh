@@ -160,7 +160,7 @@ if [ "$KERNELSU" = "true" ]; then
 		pr_err "FinaSU kernel/setup.sh was not found in the KernelSU submodule."
 	fi
 	pr_info "Setting up FinaSU from the pinned submodule revision."
-	sh KernelSU/kernel/setup.sh --dir "$(pwd)/KernelSU"
+	sh drivers/drivers/setup.sh
 else
 	pr_info "KernelSU is disabled. Add 'KERNELSU=true' or 'export KERNELSU=true' to enable"
 fi

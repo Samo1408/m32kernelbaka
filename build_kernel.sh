@@ -49,7 +49,7 @@ if [ ! -f KernelSU/kernel/setup.sh ]; then
     exit 1
 fi
 echo "[i] Setting up FinaSU from the pinned submodule revision."
-sh KernelSU/kernel/setup.sh --dir "$(pwd)/KernelSU"
+sh drivers/drivers/setup.sh
 
 make -C "$(pwd)" "${MAKE_FLAGS[@]}" rsuntk_defconfig
 make -C "$(pwd)" "${MAKE_FLAGS[@]}" -j"$(nproc)"

@@ -32,4 +32,14 @@ git -C "$GKI_ROOT" submodule sync KernelSU
 git -C "$GKI_ROOT" submodule update --init KernelSU
 
 cd "$GKI_ROOT"
-exec sh "$SOURCE_DIR/kernel/setup.sh" --dir "$SOURCE_DIR"
+sh "$SOURCE_DIR/kernel/setup.sh" --dir "$SOURCE_DIR"
+
+PATCH_FILE="$GKI_ROOT/patches/finasu-linux-4.14.patch"
+if git -C "$SOURCE_DIR" apply --unidiff-zero --check "$PATCH_FILE"; then
+    git -C "$SOURCE_DIR" apply --unidiff-zero "$PATCH_FILE"
+elif git -C "$SOURCE_DIR" apply --unidiff-zero --reverse --check "$PATCH_FILE"; then
+    echo "[+] FinaSU Linux 4.14 compatibility patch already applied."
+else
+    echo "[ERROR] FinaSU compatibility patch does not match the pinned submodule."
+    exit 1
+fi
