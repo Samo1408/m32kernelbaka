@@ -96,6 +96,16 @@ index 878eb37a..0ec1e78e 100644
 @@ -287 +287 @@ do_orig_execve:
 -    return ksu_syscall_table[orig_nr](regs);
 +    return ksu_call_syscall(orig_nr, regs);
+diff --git a/kernel/feature/uts_view.c b/kernel/feature/uts_view.c
+index 2880de64..daa56db6 100644
+--- a/kernel/feature/uts_view.c
++++ b/kernel/feature/uts_view.c
+@@ -26,2 +25,0 @@
+-static_assert(sizeof(struct ksu_uts_view_config) == 972, "uts_view ABI drift");
+-
+@@ -243,0 +242,2 @@ int __init ksu_uts_view_init(void)
++    BUILD_BUG_ON(sizeof(struct ksu_uts_view_config) != 972);
++
 diff --git a/kernel/hook/arm64/syscall_hook.c b/kernel/hook/arm64/syscall_hook.c
 index ecf798ad..929c9cc5 100644
 --- a/kernel/hook/arm64/syscall_hook.c
