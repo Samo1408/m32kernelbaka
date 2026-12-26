@@ -6,6 +6,12 @@ index 50c87c69..9845b0d0 100644
 +#ifdef MODULE_IMPORT_NS
 @@ -350,0 +352 @@ MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
 +#endif
+diff --git a/kernel/feature/kernel_umount.c b/kernel/feature/kernel_umount.c
+index 38d58355..3608dfef 100644
+--- a/kernel/feature/kernel_umount.c
++++ b/kernel/feature/kernel_umount.c
+@@ -10,0 +11 @@
++#include <linux/ratelimit.h>
 diff --git a/kernel/feature/sucompat.c b/kernel/feature/sucompat.c
 index 878eb37a..0ec1e78e 100644
 --- a/kernel/feature/sucompat.c
