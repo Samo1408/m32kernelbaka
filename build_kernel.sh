@@ -42,6 +42,15 @@ echo "[i] Linker forced to absolute path: $CLANG_BIN/ld.lld"
 # ==========================================================
 # KBUILD EXECUTION
 # ==========================================================
+git submodule sync KernelSU
+git submodule update --init KernelSU
+if [ ! -f KernelSU/kernel/setup.sh ]; then
+    echo "[FAIL] FinaSU kernel/setup.sh was not found in the KernelSU submodule."
+    exit 1
+fi
+echo "[i] Setting up FinaSU from the pinned submodule revision."
+sh KernelSU/kernel/setup.sh --dir "$(pwd)/KernelSU"
+
 make -C "$(pwd)" "${MAKE_FLAGS[@]}" rsuntk_defconfig
 make -C "$(pwd)" "${MAKE_FLAGS[@]}" -j"$(nproc)"
 

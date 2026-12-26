@@ -9,8 +9,6 @@
 [ -z $IS_CI ] && IS_CI=false
 [ -z $DO_CLEAN ] && DO_CLEAN=false
 [ -z $LTO ] && LTO=none
-[ -z $DEFAULT_KSU_REPO ] && DEFAULT_KSU_REPO="https://raw.githubusercontent.com/rsuntk/KernelSU/main/kernel/setup.sh"
-[ -z $DEFAULT_KSU_BRANCH ] && DEFAULT_KSU_BRANCH="main"
 [ -z $DEFAULT_AK3_REPO ] && DEFAULT_AK3_REPO="https://github.com/rsuntk/AnyKernel3.git"
 [ -z $DEVICE ] && DEVICE="M325FV"
 [ -z $IMAGE ] && IMAGE="$(pwd)/out/arch/arm64/boot/Image"
@@ -41,7 +39,7 @@ pr_invalid() {
 }
 pr_err() {
 	echo -e "[-] $@"
-	exit
+	exit 1
 }
 pr_info() {
 	echo -e "[+] $@"
@@ -153,7 +151,19 @@ else
 	[ $# != 4 ] && usage;
 fi
 
-[ "$KERNELSU" = "true" ] && curl -LSs $DEFAULT_KSU_REPO | bash -s `echo $DEFAULT_KSU_BRANCH` || pr_info "KernelSU is disabled. Add 'KERNELSU=true' or 'export KERNELSU=true' to enable"
+if [ "$KERNELSU" = "true" ]; then
+	if ! git submodule sync KernelSU ||
+		! git submodule update --init KernelSU; then
+		pr_err "Failed to initialize the FinaSU submodule."
+	fi
+	if [ ! -f KernelSU/kernel/setup.sh ]; then
+		pr_err "FinaSU kernel/setup.sh was not found in the KernelSU submodule."
+	fi
+	pr_info "Setting up FinaSU from the pinned submodule revision."
+	sh KernelSU/kernel/setup.sh --dir "$(pwd)/KernelSU"
+else
+	pr_info "KernelSU is disabled. Add 'KERNELSU=true' or 'export KERNELSU=true' to enable"
+fi
 
 FIRST_JOB="$2"
 JOB_COUNT="$3"

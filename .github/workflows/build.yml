@@ -2,11 +2,6 @@ name: Build kernel
 
 on:
   workflow_dispatch:
-    inputs:
-      ksu_ref:
-        description: "Branch atau commit BakaSU (kosongkan = pakai versi yang sudah terpasang di repo)"
-        required: false
-        default: ""
 
 jobs:
   build:
@@ -19,17 +14,7 @@ jobs:
           submodules: recursive
           fetch-depth: 1
 
-      - name: Pakai versi BakaSU tertentu (opsional)
-        if: ${{ inputs.ksu_ref != '' }}
-        env:
-          KSU_REF: ${{ inputs.ksu_ref }}
-        run: |
-          cd KernelSU
-          git fetch origin "$KSU_REF"
-          git checkout FETCH_HEAD
-          git log -1 --format='BakaSU: %h %ad %s' --date=short
-
-      - name: Ambil histori BakaSU (untuk nomor versi)
+      - name: Ambil histori FinaSU (untuk nomor versi)
         run: |
           if [ "$(git -C KernelSU rev-parse --is-shallow-repository)" = "true" ]; then
             git -C KernelSU fetch --unshallow --tags origin
