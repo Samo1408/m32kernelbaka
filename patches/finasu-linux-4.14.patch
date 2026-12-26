@@ -96,6 +96,17 @@ index 878eb37a..0ec1e78e 100644
 @@ -287 +287 @@ do_orig_execve:
 -    return ksu_syscall_table[orig_nr](regs);
 +    return ksu_call_syscall(orig_nr, regs);
+diff --git a/kernel/infra/seccomp_cache.c b/kernel/infra/seccomp_cache.c
+index a9d2b634..aa68132e 100644
+--- a/kernel/infra/seccomp_cache.c
++++ b/kernel/infra/seccomp_cache.c
+@@ -7,0 +8 @@
++#include <asm/unistd.h>
+@@ -10,0 +12,4 @@
++#ifndef SECCOMP_ARCH_NATIVE_NR
++#define SECCOMP_ARCH_NATIVE_NR __NR_syscalls
++#endif
++
 diff --git a/kernel/infra/event_queue.c b/kernel/infra/event_queue.c
 index 7d322d75..cfb4bc73 100644
 --- a/kernel/infra/event_queue.c
