@@ -12,6 +12,66 @@ index 38d58355..3608dfef 100644
 +++ b/kernel/feature/kernel_umount.c
 @@ -10,0 +11 @@
 +#include <linux/ratelimit.h>
+diff --git a/kernel/feature/netisolate.c b/kernel/feature/netisolate.c
+index a3bdb0bc..73df3ff5 100644
+--- a/kernel/feature/netisolate.c
++++ b/kernel/feature/netisolate.c
+@@ -12,0 +13 @@
++#include <linux/sched.h>
+@@ -28,5 +28,0 @@
+-static_assert(sizeof(struct ksu_netisolate_config) == 1040, "netisolate ABI drift");
+-static_assert(sizeof(struct ksu_netisolate_policies) == 2064, "netisolate policies ABI drift");
+-static_assert(sizeof(struct ksu_netisolate_event) == 40, "netisolate event ABI drift");
+-static_assert(sizeof(struct ksu_netisolate_events) == 2576, "netisolate events ABI drift");
+-
+@@ -478 +474 @@ static void ni_record_event(u32 uid, enum ni_operation op, const struct ni_endpo
+-        return ni_original(op, compat)(regs);                                                                          \
++        return ksu_call_syscall_fn(ni_original(op, compat), regs);                                                     \
+@@ -496,0 +493,28 @@ NI_WRAPPER(ni_socket_compat, NI_SOCKET, true)
++#if defined(__aarch64__) && LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)
++#define NI_LEGACY_WRAPPER(name)                                                                                        \
++    static asmlinkage long name##_legacy(unsigned long arg0, unsigned long arg1, unsigned long arg2,                 \
++                                           unsigned long arg3, unsigned long arg4, unsigned long arg5)                 \
++    {                                                                                                                  \
++        return name(task_pt_regs(current));                                                                            \
++    }
++#define NI_REPLACEMENT(name) name##_legacy
++#else
++#define NI_LEGACY_WRAPPER(name)
++#define NI_REPLACEMENT(name) name
++#endif
++
++NI_LEGACY_WRAPPER(ni_connect)
++NI_LEGACY_WRAPPER(ni_sendto)
++NI_LEGACY_WRAPPER(ni_sendmsg)
++NI_LEGACY_WRAPPER(ni_sendmmsg)
++NI_LEGACY_WRAPPER(ni_socket)
++#if defined(__aarch64__) || defined(__x86_64__)
++NI_LEGACY_WRAPPER(ni_connect_compat)
++NI_LEGACY_WRAPPER(ni_sendto_compat)
++NI_LEGACY_WRAPPER(ni_sendmsg_compat)
++NI_LEGACY_WRAPPER(ni_sendmmsg_compat)
++NI_LEGACY_WRAPPER(ni_socket_compat)
++#endif
++
++#undef NI_LEGACY_WRAPPER
++
+@@ -498 +522,2 @@ static const syscall_fn_t ni_native_replacements[] = {
+-    ni_connect, ni_sendto, ni_sendmsg, ni_sendmmsg, ni_socket,
++    NI_REPLACEMENT(ni_connect), NI_REPLACEMENT(ni_sendto), NI_REPLACEMENT(ni_sendmsg),
++    NI_REPLACEMENT(ni_sendmmsg), NI_REPLACEMENT(ni_socket),
+@@ -503 +528,2 @@ static const syscall_fn_t ni_compat_replacements[] = {
+-    ni_connect_compat, ni_sendto_compat, ni_sendmsg_compat, ni_sendmmsg_compat, ni_socket_compat,
++    NI_REPLACEMENT(ni_connect_compat), NI_REPLACEMENT(ni_sendto_compat), NI_REPLACEMENT(ni_sendmsg_compat),
++    NI_REPLACEMENT(ni_sendmmsg_compat), NI_REPLACEMENT(ni_socket_compat),
+@@ -505,0 +532 @@ static const syscall_fn_t ni_compat_replacements[] = {
++#undef NI_REPLACEMENT
+@@ -729,0 +757,5 @@ int __init ksu_netisolate_init(void)
++    BUILD_BUG_ON(sizeof(struct ksu_netisolate_config) != 1040);
++    BUILD_BUG_ON(sizeof(struct ksu_netisolate_policies) != 2064);
++    BUILD_BUG_ON(sizeof(struct ksu_netisolate_event) != 40);
++    BUILD_BUG_ON(sizeof(struct ksu_netisolate_events) != 2576);
++
 diff --git a/kernel/feature/sucompat.c b/kernel/feature/sucompat.c
 index 878eb37a..0ec1e78e 100644
 --- a/kernel/feature/sucompat.c
@@ -85,7 +145,7 @@ index 1a1af8f0..2e207d66 100644
 -    long ret = ksu_syscall_table[orig_nr](regs);
 +    long ret = ksu_call_syscall(orig_nr, regs);
 diff --git a/kernel/hook/syscall_hook.h b/kernel/hook/syscall_hook.h
-index a3d79bb9..c296f755 100644
+index a3d79bb9..4d29efad 100644
 --- a/kernel/hook/syscall_hook.h
 +++ b/kernel/hook/syscall_hook.h
 @@ -3,0 +4,4 @@
@@ -101,15 +161,20 @@ index a3d79bb9..c296f755 100644
 +#elif defined(__x86_64__)
 +typedef sys_call_ptr_t syscall_fn_t;
 +#elif defined(__aarch64__)
-@@ -12,0 +22,10 @@ extern syscall_fn_t *ksu_syscall_table;
-+static inline long ksu_call_syscall(int nr, const struct pt_regs *regs)
+@@ -12,0 +22,15 @@ extern syscall_fn_t *ksu_syscall_table;
++static inline long ksu_call_syscall_fn(syscall_fn_t fn, const struct pt_regs *regs)
 +{
 +#if defined(__aarch64__) && LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)
-+    return ksu_syscall_table[nr](regs->orig_x0, regs->regs[1], regs->regs[2],
-+                                 regs->regs[3], regs->regs[4], regs->regs[5]);
++    return fn(regs->orig_x0, regs->regs[1], regs->regs[2],
++              regs->regs[3], regs->regs[4], regs->regs[5]);
 +#else
-+    return ksu_syscall_table[nr](regs);
++    return fn(regs);
 +#endif
++}
++
++static inline long ksu_call_syscall(int nr, const struct pt_regs *regs)
++{
++    return ksu_call_syscall_fn(ksu_syscall_table[nr], regs);
 +}
 +
 diff --git a/kernel/preinit/preinit.c b/kernel/preinit/preinit.c
