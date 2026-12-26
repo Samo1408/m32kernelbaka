@@ -96,6 +96,46 @@ index 878eb37a..0ec1e78e 100644
 @@ -287 +287 @@ do_orig_execve:
 -    return ksu_syscall_table[orig_nr](regs);
 +    return ksu_call_syscall(orig_nr, regs);
+diff --git a/kernel/runtime/ksud_integration.c b/kernel/runtime/ksud_integration.c
+index b741a97b..db3fcd28 100644
+--- a/kernel/runtime/ksud_integration.c
++++ b/kernel/runtime/ksud_integration.c
+@@ -623 +623 @@ void ksu_execveat_hook_ksud(const struct pt_regs *regs)
+-static long (*orig_sys_read)(const struct pt_regs *regs);
++static syscall_fn_t orig_sys_read;
+@@ -631 +631 @@ static long ksu_sys_read(const struct pt_regs *regs)
+-    return orig_sys_read(regs);
++    return ksu_call_syscall_fn(orig_sys_read, regs);
+@@ -634 +634,9 @@ static long ksu_sys_read(const struct pt_regs *regs)
+-static long (*orig_sys_fstat)(const struct pt_regs *regs);
++#if defined(__aarch64__) && LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)
++static asmlinkage long ksu_sys_read_legacy(unsigned long arg0, unsigned long arg1, unsigned long arg2,
++                                           unsigned long arg3, unsigned long arg4, unsigned long arg5)
++{
++    return ksu_sys_read(task_pt_regs(current));
++}
++#endif
++
++static syscall_fn_t orig_sys_fstat;
+@@ -652 +660 @@ static long ksu_sys_fstat(const struct pt_regs *regs)
+-    ret = orig_sys_fstat(regs);
++    ret = ksu_call_syscall_fn(orig_sys_fstat, regs);
+@@ -673,0 +682,8 @@ static long ksu_sys_fstat(const struct pt_regs *regs)
++#if defined(__aarch64__) && LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)
++static asmlinkage long ksu_sys_fstat_legacy(unsigned long arg0, unsigned long arg1, unsigned long arg2,
++                                            unsigned long arg3, unsigned long arg4, unsigned long arg5)
++{
++    return ksu_sys_fstat(task_pt_regs(current));
++}
++#endif
++
+@@ -724,0 +741,4 @@ void __init ksu_ksud_init()
++#if defined(__aarch64__) && LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)
++    ksu_syscall_table_hook(__NR_read, ksu_sys_read_legacy, &orig_sys_read);
++    ksu_syscall_table_hook(__NR_fstat, ksu_sys_fstat_legacy, &orig_sys_fstat);
++#else
+@@ -726,0 +747 @@ void __init ksu_ksud_init()
++#endif
 diff --git a/kernel/manager/dynamic_manager.c b/kernel/manager/dynamic_manager.c
 index 64688573..88fe92ee 100644
 --- a/kernel/manager/dynamic_manager.c
