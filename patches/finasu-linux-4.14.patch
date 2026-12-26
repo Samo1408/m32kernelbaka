@@ -96,6 +96,62 @@ index 878eb37a..0ec1e78e 100644
 @@ -287 +287 @@ do_orig_execve:
 -    return ksu_syscall_table[orig_nr](regs);
 +    return ksu_call_syscall(orig_nr, regs);
+diff --git a/kernel/hook/lsm_hook.c b/kernel/hook/lsm_hook.c
+index ed6e168b..716a76f4 100644
+--- a/kernel/hook/lsm_hook.c
++++ b/kernel/hook/lsm_hook.c
+@@ -104,0 +105,3 @@ int ksu_lsm_hook(struct ksu_lsm_hook *hook)
++#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)
++    struct list_head *head;
++#else
+@@ -105,0 +109 @@ int ksu_lsm_hook(struct ksu_lsm_hook *hook)
++#endif
+@@ -306,0 +311,4 @@ int ksu_lsm_hook(struct ksu_lsm_hook *hook)
++#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)
++    head = (struct list_head *)heads_addr;
++    struct list_head *head_end = (struct list_head *)(heads_addr + heads_size);
++#else
+@@ -308,0 +317 @@ int ksu_lsm_hook(struct ksu_lsm_hook *hook)
++#endif
+@@ -312,0 +322,3 @@ int ksu_lsm_hook(struct ksu_lsm_hook *hook)
++#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)
++        list_for_each_entry (entry, head, list) {
++#else
+@@ -313,0 +326 @@ int ksu_lsm_hook(struct ksu_lsm_hook *hook)
++#endif
+@@ -337,0 +351,4 @@ int ksu_lsm_hook(struct ksu_lsm_hook *hook)
++#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)
++                head += hook->offset;
++                if (head < (struct list_head *)heads_addr || head >= head_end) {
++#else
+@@ -339,0 +357 @@ int ksu_lsm_hook(struct ksu_lsm_hook *hook)
++#endif
+@@ -344,0 +363,3 @@ int ksu_lsm_hook(struct ksu_lsm_hook *hook)
++#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)
++                list_for_each_entry (entry, head, list) {
++#else
+@@ -345,0 +367 @@ int ksu_lsm_hook(struct ksu_lsm_hook *hook)
++#endif
+@@ -352,0 +375,4 @@ int ksu_lsm_hook(struct ksu_lsm_hook *hook)
++#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)
++                if (!list_empty(head)) {
++                    selected_entry = list_first_entry(head, struct security_hook_list, list);
++#else
+@@ -354,0 +381 @@ int ksu_lsm_hook(struct ksu_lsm_hook *hook)
++#endif
+@@ -357,0 +385,4 @@ int ksu_lsm_hook(struct ksu_lsm_hook *hook)
++#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)
++                    ret = -ENOENT;
++                    goto out_unlock;
++#else
+@@ -365,0 +397 @@ int ksu_lsm_hook(struct ksu_lsm_hook *hook)
++#endif
+@@ -442,0 +475,3 @@ int ksu_lsm_unhook(struct ksu_lsm_hook *hook)
++#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 17, 0)
++        slot = (void **)&hook->list.head->next;
++#else
+@@ -443,0 +479 @@ int ksu_lsm_unhook(struct ksu_lsm_hook *hook)
++#endif
 diff --git a/kernel/feature/uts_view.c b/kernel/feature/uts_view.c
 index 2880de64..daa56db6 100644
 --- a/kernel/feature/uts_view.c
