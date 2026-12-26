@@ -96,6 +96,58 @@ index 878eb37a..0ec1e78e 100644
 @@ -287 +287 @@ do_orig_execve:
 -    return ksu_syscall_table[orig_nr](regs);
 +    return ksu_call_syscall(orig_nr, regs);
+diff --git a/kernel/infra/event_queue.c b/kernel/infra/event_queue.c
+index 7d322d75..cfb4bc73 100644
+--- a/kernel/infra/event_queue.c
++++ b/kernel/infra/event_queue.c
+@@ -75 +75 @@ void ksu_event_queue_destroy(struct ksu_event_queue *queue)
+-    wake_up_interruptible_poll(&queue->read_wait, EPOLLHUP | POLLHUP);
++    wake_up_interruptible_poll(&queue->read_wait, POLLHUP);
+@@ -93 +93 @@ void ksu_event_queue_destroy(struct ksu_event_queue *queue)
+-    wake_up_interruptible_poll(&queue->read_wait, EPOLLHUP | POLLHUP);
++    wake_up_interruptible_poll(&queue->read_wait, POLLHUP);
+@@ -156 +156 @@ out_unlock:
+-        wake_up_interruptible_poll(&queue->read_wait, EPOLLIN | EPOLLRDNORM);
++        wake_up_interruptible_poll(&queue->read_wait, POLLIN | POLLRDNORM);
+@@ -177 +177 @@ void ksu_event_queue_drop(struct ksu_event_queue *queue)
+-    wake_up_interruptible_poll(&queue->read_wait, EPOLLIN | EPOLLRDNORM);
++    wake_up_interruptible_poll(&queue->read_wait, POLLIN | POLLRDNORM);
+@@ -372 +372 @@ out_unlock:
+-__poll_t ksu_event_queue_poll(struct ksu_event_queue *queue, struct file *file, poll_table *wait)
++unsigned int ksu_event_queue_poll(struct ksu_event_queue *queue, struct file *file, poll_table *wait)
+@@ -374 +374 @@ __poll_t ksu_event_queue_poll(struct ksu_event_queue *queue, struct file *file,
+-    __poll_t mask = 0;
++    unsigned int mask = 0;
+@@ -394 +394 @@ void ksu_event_queue_close(struct ksu_event_queue *queue)
+-    wake_up_interruptible_poll(&queue->read_wait, EPOLLHUP | POLLHUP);
++    wake_up_interruptible_poll(&queue->read_wait, POLLHUP);
+diff --git a/kernel/infra/event_queue.h b/kernel/infra/event_queue.h
+index b12f8c3e..963f0066 100644
+--- a/kernel/infra/event_queue.h
++++ b/kernel/infra/event_queue.h
+@@ -58 +58 @@ ssize_t ksu_event_queue_read(struct ksu_event_queue *queue, char __user *buf, si
+-__poll_t ksu_event_queue_poll(struct ksu_event_queue *queue, struct file *file, poll_table *wait);
++unsigned int ksu_event_queue_poll(struct ksu_event_queue *queue, struct file *file, poll_table *wait);
+diff --git a/kernel/policy/uid_policy.c b/kernel/policy/uid_policy.c
+index bbbc9605..f9272cc7 100644
+--- a/kernel/policy/uid_policy.c
++++ b/kernel/policy/uid_policy.c
+@@ -38 +38 @@ void ksu_uid_policy_notify(void)
+-    wake_up_interruptible_poll(&policy_wait, EPOLLIN | EPOLLRDNORM);
++    wake_up_interruptible_poll(&policy_wait, POLLIN | POLLRDNORM);
+@@ -120 +120 @@ out:
+-static __poll_t uid_policy_poll(struct file *file, poll_table *wait)
++static unsigned int uid_policy_poll(struct file *file, poll_table *wait)
+@@ -125 +125 @@ static __poll_t uid_policy_poll(struct file *file, poll_table *wait)
+-    return uid_policy_reader_ready(reader) ? EPOLLIN | EPOLLRDNORM : 0;
++    return uid_policy_reader_ready(reader) ? POLLIN | POLLRDNORM : 0;
+diff --git a/kernel/sulog/fd.c b/kernel/sulog/fd.c
+index 7c8698b6..6c00841f 100644
+--- a/kernel/sulog/fd.c
++++ b/kernel/sulog/fd.c
+@@ -22 +22 @@ static ssize_t ksu_sulog_read(struct file *file, char __user *buf, size_t count,
+-static __poll_t ksu_sulog_poll(struct file *file, poll_table *wait)
++static unsigned int ksu_sulog_poll(struct file *file, poll_table *wait)
 diff --git a/kernel/infra/file_wrapper.c b/kernel/infra/file_wrapper.c
 index d23a4653..c002dd86 100644
 --- a/kernel/infra/file_wrapper.c
